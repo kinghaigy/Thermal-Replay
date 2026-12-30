@@ -1,6 +1,6 @@
 import { EXPORT_SAMPLE_RATE, exportDuration, renderVario } from '../audio/render';
 import { exportAudio } from '../audio/mp3';
-import { activeSource, app, getTrim, notify, onTick, player, stepThermal, subscribe, toast } from './state';
+import { activeSource, app, getTrim, notify, onTick, player, selectThermal, stepThermal, subscribe, toast } from './state';
 import { fmtDur, fmtSpd } from './units';
 
 const SPEEDS = [1, 2, 5, 10, 20];
@@ -69,6 +69,20 @@ export function mountTransport(root: HTMLElement) {
     $('tb-next').toggleAttribute('disabled', !isThermal);
     $('tb-unit').textContent = app.settings.speedUnit;
   });
+
+  // Spacebar toggles play/pause unless the user is typing or a dialog is open.
+  const typing = (el: EventTarget | null) =>
+    el instanceof HTMLElement && (el.isContentEditable || /^(INPUT|TEXTAREA|SELECT)$/.test(el.tagName) && (el as HTMLInputElement).type !== 'range' && (el as HTMLInputElement).type !== 'checkbox');
+  const spaceOk = (e: KeyboardEvent) => e.code === 'Space' && !e.ctrlKey && !e.metaKey && !e.altKey && !typing(e.target) && !document.querySelector('dialog[open]');
+  window.addEventListener('keydown', (e) => {
+    if (!spaceOk(e)) return;
+    e.preventDefault();
+    if (e.repeat) return;
+    (document.activeElement as HTMLElement | null)?.blur?.();
+    if (activeSource()) { if (player.playing) player.pause(); else player.play(); }
+    else if (app.selectedId) selectThermal(app.selectedId, true);
+  });
+  window.addEventListener('keyup', (e) => { if (spaceOk(e)) e.preventDefault(); });
 
   // ---- export dialog ----
   const dlg = $<HTMLDialogElement>('export-dlg');
