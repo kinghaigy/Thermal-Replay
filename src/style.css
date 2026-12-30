@@ -13,7 +13,7 @@ label { display:inline-flex; gap:6px; align-items:center; color:var(--muted); }
 #topbar { display:flex; flex-wrap:wrap; gap:10px; align-items:center; padding:8px 14px; background:var(--panel); border-bottom:1px solid var(--line); position:sticky; top:0; z-index:1100; }
 #topbar h1 { font-size:17px; margin:0 8px 0 0; color:var(--acc); }
 nav { display:flex; gap:4px; } nav button.active { background:var(--blue); color:#00131f; border-color:var(--blue); font-weight:600; }
-.preset-badge { background:#2a1f05; border-color:var(--acc); color:var(--acc); margin-left:auto; }
+.topbar .spacer, .spacer { margin-left:auto; }
 .units { display:flex; gap:4px; }
 .dropzone { margin:10px 14px 0; padding:10px 14px; border:2px dashed var(--line); border-radius:10px; display:flex; flex-wrap:wrap; gap:10px; align-items:center; color:var(--muted); }
 .dropzone.over { border-color:var(--acc); background:#241b08; color:var(--fg); }
@@ -58,6 +58,6 @@ body.has-transport #mp-map { height:calc(100vh - 290px); }
 dialog { background:var(--panel); color:var(--fg); border:1px solid var(--line); border-radius:12px; min-width:320px; } dialog label { display:flex; justify-content:space-between; margin:8px 0; } dialog::backdrop { background:rgba(0,0,0,.6); }
 progress { width:100%; }
 .toast { position:fixed; left:50%; top:60px; transform:translateX(-50%); background:#1b2740; border:1px solid var(--acc); padding:8px 16px; border-radius:8px; z-index:2000; opacity:0; pointer-events:none; transition:opacity .2s; max-width:90vw; } .toast.show { opacity:1; }
-@media (max-width:700px) { .preset-badge { margin-left:0; } .tb-title { min-width:0; } }
+@media (max-width:700px) { .spacer { margin-left:0; } .tb-title { min-width:0; } }
 .chart.tall{height:230px}
 .trim-bar{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-top:8px;font-size:13px}

@@ -29,8 +29,10 @@ export async function renderVario(
   return data;
 }
 
-export const SWEEP_SECONDS = 16;
-/** Test sweep: -3.0 m/s to +5.0 m/s over SWEEP_SECONDS. */
+export const SWEEP_MIN = -3;
+export const SWEEP_MAX = 8;
+export const SWEEP_SECONDS = 22;
+/** Test sweep: SWEEP_MIN to SWEEP_MAX m/s over SWEEP_SECONDS. */
 export function sweepVz(t: number): number {
-  return -3 + 8 * Math.min(1, Math.max(0, t / SWEEP_SECONDS));
+  return SWEEP_MIN + (SWEEP_MAX - SWEEP_MIN) * Math.min(1, Math.max(0, t / SWEEP_SECONDS));
 }

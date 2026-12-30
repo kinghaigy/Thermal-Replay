@@ -8,13 +8,12 @@ export function mountTopbar(root: HTMLElement) {
   root.innerHTML = `
     <h1>Thermal Vario Lab</h1>
     <nav>${TABS.map((t) => `<button data-view="${t.id}">${t.label}</button>`).join('')}</nav>
-    <button id="tp-badge" class="preset-badge" title="Active vario preset — click to edit"></button>
+    <span class="spacer"></span>
     <div class="units">
       <button id="u-alt" title="Altitude unit"></button><button id="u-spd" title="Climb-rate unit"></button>
     </div>
     <button id="tp-clear" class="danger" title="Delete saved tracklogs, settings and custom presets">Clear local data</button>`;
   root.querySelectorAll<HTMLElement>('[data-view]').forEach((b) => (b.onclick = () => setView(b.dataset.view as View)));
-  (root.querySelector('#tp-badge') as HTMLElement).onclick = () => setView('settings');
   (root.querySelector('#u-alt') as HTMLElement).onclick = () => { app.settings.altUnit = app.settings.altUnit === 'm' ? 'ft' : 'm'; saveSettings(); notify(); };
   (root.querySelector('#u-spd') as HTMLElement).onclick = () => { app.settings.speedUnit = app.settings.speedUnit === 'm/s' ? 'kn' : 'm/s'; saveSettings(); notify(); };
   (root.querySelector('#tp-clear') as HTMLElement).onclick = async () => {
@@ -23,7 +22,7 @@ export function mountTopbar(root: HTMLElement) {
   subscribe(() => {
     root.querySelectorAll<HTMLElement>('[data-view]').forEach((b) => b.classList.toggle('active', b.dataset.view === app.view));
     const p = activePreset();
-    (root.querySelector('#tp-badge') as HTMLElement).textContent = `🔊 ${p.name}${app.dirty ? ' *' : ''}`;
+    (root.querySelector('[data-view=settings]') as HTMLElement).textContent = `Vario Settings · ${p.name}${app.dirty ? ' *' : ''}`;
     (root.querySelector('#u-alt') as HTMLElement).textContent = `Alt: ${app.settings.altUnit}`;
     (root.querySelector('#u-spd') as HTMLElement).textContent = `Climb: ${app.settings.speedUnit}`;
   });

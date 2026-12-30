@@ -69,7 +69,7 @@ export function mountSettings(root: HTMLElement) {
         <h2>Test sweep</h2>
         <div class="row wrap">
           <button id="st-sweep" class="primary">▶ Test Sweep / Preview</button><button id="st-sweepstop">■ Stop</button>
-          <span class="muted">Sweeps vertical speed −3.0 → +5.0 m/s over ${SWEEP_SECONDS}s. Tweak sliders while it plays to hear changes live.</span>
+          <span class="muted">Sweeps vertical speed −3.0 → +8.0 m/s over ${SWEEP_SECONDS}s and loops until stopped. Changes to the sliders apply live while it plays.</span>
         </div>
       </section>
       <section class="panel"><h2>Acoustic parameters</h2>

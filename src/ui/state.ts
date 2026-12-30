@@ -269,6 +269,8 @@ export function setTrim(id: string, start: number, end: number) {
   notify();
 }
 
+const loopPref = () => !!(document.getElementById('tb-loop') as HTMLInputElement | null)?.checked;
+
 export function selectThermal(id: string, play = false) {
   const t = thermalById(id);
   if (!t) return;
@@ -278,6 +280,7 @@ export function selectThermal(id: string, play = false) {
   if (app.active?.kind !== 'thermal' || app.active.id !== id || !play) {
     app.active = { kind: 'thermal', id };
     player.load(src, app.working);
+    player.loop = loopPref();
   }
   if (play) player.play();
   notify();
@@ -294,6 +297,7 @@ export function stepThermal(dir: 1 | -1) {
 export function playSweep() {
   app.active = { kind: 'sweep' };
   player.load({ duration: SWEEP_SECONDS, vzAt: sweepVz }, app.working);
+  player.loop = true;
   player.play();
   notify();
 }
