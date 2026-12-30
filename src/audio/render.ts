@@ -31,8 +31,10 @@ export async function renderVario(
 
 export const SWEEP_MIN = -3;
 export const SWEEP_MAX = 8;
-export const SWEEP_SECONDS = 22;
+const SWEEP_RAMP = 22;
+const SWEEP_HOLD = 4; // dwell at the top so the full +8 m/s is actually heard
+export const SWEEP_SECONDS = SWEEP_RAMP + SWEEP_HOLD;
 /** Test sweep: SWEEP_MIN to SWEEP_MAX m/s over SWEEP_SECONDS. */
 export function sweepVz(t: number): number {
-  return SWEEP_MIN + (SWEEP_MAX - SWEEP_MIN) * Math.min(1, Math.max(0, t / SWEEP_SECONDS));
+  return SWEEP_MIN + (SWEEP_MAX - SWEEP_MIN) * Math.min(1, Math.max(0, t / SWEEP_RAMP));
 }
