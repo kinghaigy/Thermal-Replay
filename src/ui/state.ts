@@ -251,6 +251,24 @@ export function thermalSource(t: Thermal) {
   };
 }
 
+/** In/Out export range (seconds into the thermal); defaults to the whole thermal. */
+const trimState = { id: null as string | null, start: 0, end: 0 };
+export const MIN_TRIM = 5;
+export function getTrim(id: string | null): { start: number; end: number } {
+  const t = thermalById(id);
+  if (!t) return { start: 0, end: 0 };
+  if (trimState.id !== id) { trimState.id = id; trimState.start = 0; trimState.end = t.duration; }
+  return { start: trimState.start, end: Math.min(trimState.end, t.duration) };
+}
+export function setTrim(id: string, start: number, end: number) {
+  const t = thermalById(id);
+  if (!t) return;
+  start = Math.max(0, Math.min(start, t.duration - Math.min(MIN_TRIM, t.duration)));
+  end = Math.min(t.duration, Math.max(end, start + Math.min(MIN_TRIM, t.duration)));
+  trimState.id = id; trimState.start = start; trimState.end = end;
+  notify();
+}
+
 export function selectThermal(id: string, play = false) {
   const t = thermalById(id);
   if (!t) return;

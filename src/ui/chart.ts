@@ -1,11 +1,11 @@
-import { getGrid, app, thermalById } from './state';
-import { altTo, climbColor, spdTo } from './units';
+import { getGrid, app, thermalById, getTrim, setTrim, MIN_TRIM } from './state';
+import { altTo, climbColor, fmtDur, spdTo } from './units';
 
 /** Altitude + climb-rate profile of the active thermal with a draggable cursor. */
 export function createChart(canvas: HTMLCanvasElement, onSeek: (sec: number) => void, compact = false) {
   let thermalId: string | null = null;
   let pos = 0;
-  const pad = compact ? { l: 4, r: 4, t: 4, b: 4 } : { l: 46, r: 10, t: 10, b: 18 };
+  const pad = compact ? { l: 4, r: 4, t: 4, b: 4 } : { l: 46, r: 10, t: 10, b: 46 };
 
   function draw() {
     const t = thermalById(thermalId);
@@ -59,20 +59,59 @@ export function createChart(canvas: HTMLCanvasElement, onSeek: (sec: number) => 
       c.fillText(`${Math.round(t.duration)}s`, pad.l + pw, h - 4);
     }
 
+    if (!compact) {
+      const tr = getTrim(thermalId);
+      const xi = pad.l + (tr.start / t.duration) * pw, xo = pad.l + (tr.end / t.duration) * pw;
+      const gy = pad.t + ph, sy = gy + 4;
+      c.fillStyle = 'rgba(8,12,22,.6)';
+      c.fillRect(pad.l, pad.t, xi - pad.l, ph);
+      c.fillRect(xo, pad.t, pad.l + pw - xo, ph);
+      c.fillStyle = 'rgba(251,191,36,.25)';
+      c.fillRect(xi, sy + 8, xo - xi, 6);
+      c.strokeStyle = '#fbbf24'; c.lineWidth = 2;
+      for (const [hx, label, dir] of [[xi, 'IN', 1], [xo, 'OUT', -1]] as const) {
+        c.beginPath(); c.moveTo(hx, pad.t); c.lineTo(hx, sy + 14); c.stroke();
+        c.fillStyle = '#fbbf24';
+        c.beginPath(); c.moveTo(hx, sy); c.lineTo(hx + dir * 12, sy + 14); c.lineTo(hx, sy + 14); c.closePath(); c.fill();
+        c.font = 'bold 10px system-ui';
+        c.textAlign = dir > 0 ? 'left' : 'right';
+        c.fillText(`${label} ${fmtDur(hx === xi ? tr.start : tr.end)}`, hx + dir * 3, sy + 25);
+      }
+    }
+
     const cx = pad.l + Math.min(1, pos / (t.duration || 1)) * pw;
     c.strokeStyle = '#f8fafc'; c.lineWidth = 1.5;
     c.beginPath(); c.moveTo(cx, pad.t); c.lineTo(cx, h - pad.b); c.stroke();
   }
 
+  let drag: 'in' | 'out' | null = null;
+  function frac(e: PointerEvent) {
+    const r = canvas.getBoundingClientRect();
+    return Math.min(1, Math.max(0, (e.clientX - r.left - pad.l) / (r.width - pad.l - pad.r)));
+  }
   function seekFrom(e: PointerEvent) {
     const t = thermalById(thermalId);
-    if (!t) return;
-    const r = canvas.getBoundingClientRect();
-    const f = (e.clientX - r.left - pad.l) / (r.width - pad.l - pad.r);
-    onSeek(Math.min(1, Math.max(0, f)) * t.duration);
+    if (t) onSeek(frac(e) * t.duration);
   }
-  canvas.addEventListener('pointerdown', (e) => { canvas.setPointerCapture(e.pointerId); seekFrom(e); });
-  canvas.addEventListener('pointermove', (e) => { if (e.buttons) seekFrom(e); });
+  function dragFrom(e: PointerEvent) {
+    const t = thermalById(thermalId);
+    if (!t || !drag) return;
+    const tr = getTrim(t.id), v = frac(e) * t.duration;
+    if (drag === 'in') setTrim(t.id, Math.min(v, tr.end - MIN_TRIM), tr.end);
+    else setTrim(t.id, tr.start, Math.max(v, tr.start + MIN_TRIM));
+  }
+  canvas.addEventListener('pointerdown', (e) => {
+    canvas.setPointerCapture(e.pointerId);
+    const t = thermalById(thermalId);
+    const r = canvas.getBoundingClientRect();
+    if (!compact && t && e.clientY - r.top > r.height - pad.b) {
+      const tr = getTrim(t.id), v = frac(e) * t.duration;
+      drag = Math.abs(v - tr.start) <= Math.abs(v - tr.end) ? 'in' : 'out';
+      dragFrom(e);
+    } else seekFrom(e);
+  });
+  canvas.addEventListener('pointermove', (e) => { if (e.buttons) (drag ? dragFrom(e) : seekFrom(e)); });
+  canvas.addEventListener('pointerup', () => { drag = null; });
   window.addEventListener('resize', draw);
 
   return {

@@ -1,7 +1,7 @@
 import { createChart } from './chart';
 import {
   app, flightOf, isMultiPilot, metricValue, notify, pilotInitials, player, reanalyze, saveSettings, selectThermal,
-  subscribe, onTick, thermalById, visibleThermals, type SortKey,
+  subscribe, onTick, thermalById, getTrim, setTrim, MIN_TRIM, visibleThermals, type SortKey,
 } from './state';
 import { altFrom, altTo, climbColor, fmtAlt, fmtDur, fmtSpd } from './units';
 import type { AltSource } from '../igc/types';
@@ -16,7 +16,13 @@ export function mountList(root: HTMLElement) {
   root.innerHTML = `
     <section class="panel" id="ls-profile">
       <div class="profile-head"><b id="ls-ptitle">Select a thermal to see its profile</b><span id="ls-live" class="live"></span></div>
-      <canvas id="ls-chart" class="chart"></canvas>
+      <canvas id="ls-chart" class="chart tall"></canvas>
+      <div class="trim-bar"><span class="muted">Export range:</span> <b id="ls-trim"></b>
+        <button id="ls-setin" title="Set IN marker at playhead">Set In ◀</button>
+        <button id="ls-setout" title="Set OUT marker at playhead">▶ Set Out</button>
+        <button id="ls-trimreset">Reset</button>
+        <button id="ls-trimplay" title="Audition the selected range">▶ Play range</button>
+        <span class="muted">Drag the IN/OUT markers under the graph.</span></div>
     </section>
     <details class="panel"><summary>Analysis settings</summary><div class="grid-form" id="ls-detect"></div></details>
     <section class="panel">
@@ -113,15 +119,31 @@ export function mountList(root: HTMLElement) {
     chart.set(t?.id ?? null);
   }
 
+  function renderTrim() {
+    const t = thermalById(app.selectedId);
+    if (!t) { $('ls-trim').textContent = '—'; return; }
+    const tr = getTrim(t.id);
+    $('ls-trim').textContent = `${fmtDur(tr.start)} – ${fmtDur(tr.end)} (${Math.round(tr.end - tr.start)}s of ${Math.round(t.duration)}s)`;
+  }
+  const withT = (f: (id: string, tr: { start: number; end: number }, pos: number) => void) => () => {
+    if (app.selectedId) f(app.selectedId, getTrim(app.selectedId), player.position());
+  };
+  ($('ls-setin') as HTMLButtonElement).onclick = withT((id, tr, pos) => setTrim(id, Math.min(pos, tr.end - MIN_TRIM), tr.end));
+  ($('ls-setout') as HTMLButtonElement).onclick = withT((id, tr, pos) => setTrim(id, tr.start, Math.max(pos, tr.start + MIN_TRIM)));
+  ($('ls-trimreset') as HTMLButtonElement).onclick = withT((id) => { const t = thermalById(id)!; setTrim(id, 0, t.duration); });
+  ($('ls-trimplay') as HTMLButtonElement).onclick = withT((id, tr) => { selectThermal(id); player.seek(tr.start); player.play(); rangeEnd = tr.end; });
+  let rangeEnd: number | null = null;
+
   let lastSel: string | null = null;
   subscribe(() => {
-    renderDetect(); renderFilters(); renderTable();
+    renderDetect(); renderFilters(); renderTable(); renderTrim();
     if (app.selectedId !== lastSel) { lastSel = app.selectedId; renderProfile(); }
     chart.redraw();
   });
   onTick(({ pos, vz }) => {
     if (app.view !== 'list' || !app.selectedId) return;
     chart.setPos(pos);
+    if (rangeEnd !== null && pos >= rangeEnd) { player.pause(); rangeEnd = null; }
     $('ls-live').textContent = `${fmtSpd(app.settings.speedUnit, vz, true)} ${app.settings.speedUnit}`;
   });
 }

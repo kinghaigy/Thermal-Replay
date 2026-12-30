@@ -1,6 +1,6 @@
 import { EXPORT_SAMPLE_RATE, exportDuration, renderVario } from '../audio/render';
 import { exportAudio } from '../audio/mp3';
-import { activeSource, app, notify, onTick, player, stepThermal, subscribe, toast } from './state';
+import { activeSource, app, getTrim, notify, onTick, player, stepThermal, subscribe, toast } from './state';
 import { fmtDur, fmtSpd } from './units';
 
 const SPEEDS = [1, 2, 5, 10, 20];
@@ -73,9 +73,16 @@ export function mountTransport(root: HTMLElement) {
   // ---- export dialog ----
   const dlg = $<HTMLDialogElement>('export-dlg');
   const exSpeed = $<HTMLSelectElement>('ex-speed');
+  // Only thermals have an In/Out range; the test sweep exports whole.
+  const range = () => {
+    const s = activeSource()!;
+    return app.active?.kind === 'thermal' ? getTrim(app.active.id) : { start: 0, end: s.duration };
+  };
   const updateDur = () => {
     const s = activeSource();
-    if (s) $('ex-dur').textContent = `${fmtDur(exportDuration(s.duration, +exSpeed.value))} (source ${fmtDur(s.duration)} at ${exSpeed.value}x)`;
+    if (!s) return;
+    const r = range(), len = r.end - r.start;
+    $('ex-dur').textContent = `${fmtDur(exportDuration(len, +exSpeed.value))} (source ${fmtDur(r.start)}–${fmtDur(r.end)} = ${fmtDur(len)} at ${exSpeed.value}x)`;
   };
   exSpeed.onchange = updateDur;
   $('ex-close').onclick = () => dlg.close();
@@ -94,7 +101,8 @@ export function mountTransport(root: HTMLElement) {
     const choice = $<HTMLSelectElement>('ex-format').value;
     btn.disabled = true; prog.hidden = false; prog.removeAttribute('value');
     try {
-      const samples = await renderVario(app.working, s.vzAt, s.duration, +exSpeed.value);
+      const r = range();
+      const samples = await renderVario(app.working, (t) => s.vzAt(r.start + t), r.end - r.start, +exSpeed.value);
       prog.value = 0;
       const res = await exportAudio(samples, EXPORT_SAMPLE_RATE, {
         format: choice.startsWith('mp3') ? 'mp3' : 'wav',
@@ -107,7 +115,8 @@ export function mountTransport(root: HTMLElement) {
       a.download = `${s.title.replace(/\W+/g, '_')}_${exSpeed.value}x.${res.format}`;
       a.click();
       setTimeout(() => URL.revokeObjectURL(a.href), 5000);
-      toast(res.note ?? `Exported ${res.format.toUpperCase()} (${fmtDur(exportDuration(s.duration, +exSpeed.value))}).`);
+      const r2 = range();
+      toast(res.note ?? `Exported ${res.format.toUpperCase()} (${fmtDur(exportDuration(r2.end - r2.start, +exSpeed.value))}).`);
     } catch (e) {
       toast('Export failed: ' + (e as Error).message);
     } finally {

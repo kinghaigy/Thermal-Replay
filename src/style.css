@@ -59,3 +59,5 @@ dialog { background:var(--panel); color:var(--fg); border:1px solid var(--line);
 progress { width:100%; }
 .toast { position:fixed; left:50%; top:60px; transform:translateX(-50%); background:#1b2740; border:1px solid var(--acc); padding:8px 16px; border-radius:8px; z-index:2000; opacity:0; pointer-events:none; transition:opacity .2s; max-width:90vw; } .toast.show { opacity:1; }
 @media (max-width:700px) { .preset-badge { margin-left:0; } .tb-title { min-width:0; } }
+.chart.tall{height:230px}
+.trim-bar{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-top:8px;font-size:13px}
