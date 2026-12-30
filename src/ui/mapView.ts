@@ -1,10 +1,10 @@
 import L from 'leaflet';
 import 'leaflet/dist/leaflet.css';
 import { createChart } from './chart';
-import { openExport } from './transport';
+import { setView } from './shell';
 import {
   app, flightOf, getGrid, isMultiPilot, metricValue, notify, onTick, pilotInitials, player, saveSettings,
-  selectThermal, stepThermal, subscribe, thermalById, visibleThermals, type Metric,
+  selectThermal, subscribe, thermalById, visibleThermals, type Metric,
 } from './state';
 import { climbColor, fmtAlt, fmtDur, fmtSpd } from './units';
 
@@ -49,8 +49,8 @@ export function mountMap(root: HTMLElement) {
         <div class="stats" id="dr-stats"></div>
         <canvas id="dr-chart" class="chart mini"></canvas>
         <div class="row">
-          <button id="dr-prev">⏮ Prev best</button><button id="dr-play" class="primary">▶ Play</button>
-          <button id="dr-export">⬇ Export</button><button id="dr-next">Next best ⏭</button>
+          <button id="dr-open" class="primary">Open in Thermals ›</button>
+          <small class="muted">Play, Prev/Next, scrub and Export are in the bar below (Space = play/pause).</small>
         </div>
       </aside>
     </div>`;
@@ -144,21 +144,13 @@ export function mountMap(root: HTMLElement) {
       ['Alt', `${fmtAlt(s.altUnit, t.minAlt)}–${fmtAlt(s.altUnit, t.maxAlt)} ${s.altUnit}`],
     ].map(([k, v]) => `<div><small>${k}</small><b>${v}</b></div>`).join('');
     chart.set(t.id);
-    $('dr-play').textContent = player.playing && app.active?.kind === 'thermal' && app.active.id === t.id ? '❚❚ Pause' : '▶ Play';
   }
 
   ($('mp-metric') as HTMLSelectElement).onchange = (e) => { s().metric = (e.target as HTMLSelectElement).value as Metric; saveSettings(); notify(); };
   ($('mp-tracks') as HTMLInputElement).onchange = (e) => { s().showTracks = (e.target as HTMLInputElement).checked; saveSettings(); notify(); };
   function s() { return app.settings; }
   $('dr-close').onclick = () => { drawerOpen = false; notify(); };
-  $('dr-play').onclick = () => {
-    if (!app.selectedId) return;
-    if (app.active?.kind === 'thermal' && app.active.id === app.selectedId && player.playing) player.pause();
-    else selectThermal(app.selectedId, true);
-  };
-  $('dr-export').onclick = () => { if (app.selectedId) { selectThermal(app.selectedId); openExport(); } };
-  $('dr-prev').onclick = () => stepThermal(-1);
-  $('dr-next').onclick = () => stepThermal(1);
+  $('dr-open').onclick = () => setView('list');
 
   subscribe(() => {
     if (app.view !== 'map') return;
@@ -168,11 +160,8 @@ export function mountMap(root: HTMLElement) {
     const t = thermalById(app.selectedId);
     if (t && drawerOpen && !map!.getBounds().contains([t.centerLat, t.centerLon])) map!.panTo([t.centerLat, t.centerLon]);
   });
-  onTick(({ pos, playing }) => {
+  onTick(({ pos }) => {
     if (app.view !== 'map' || !drawerOpen) return;
     chart.setPos(pos);
-    const b = $('dr-play');
-    const label2 = playing ? '❚❚ Pause' : '▶ Play';
-    if (b.textContent !== label2) b.textContent = label2;
   });
 }
